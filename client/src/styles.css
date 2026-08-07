@@ -312,6 +312,18 @@ input[type="file"]::file-selector-button {
 
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.player {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
+
 .btn--primary {
   background: linear-gradient(120deg, var(--amber), #d98f2e);
   color: #1a1305;

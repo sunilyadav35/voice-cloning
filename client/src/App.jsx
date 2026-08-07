@@ -49,6 +49,8 @@ export default function App() {
   const [cloneName, setCloneName] = useState("");
   const [cloneFile, setCloneFile] = useState(null);
   const [cloning, setCloning] = useState(false);
+  const [audioUrl, setAudioUrl] = useState(null);
+  const [spokenText, setSpokenText] = useState(null);
   const audioRef = useRef(null);
 
   async function refresh() {
@@ -65,6 +67,23 @@ export default function App() {
     refresh();
   }, []);
 
+  function speakBrowserFallback(spokenLine) {
+    const utter = new SpeechSynthesisUtterance(spokenLine);
+    utter.onstart = () => setStatus("playing");
+    utter.onend = () => setStatus("idle");
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+  }
+
+  async function handleReplay() {
+    if (audioUrl && audioRef.current) {
+      audioRef.current.currentTime = 0;
+      await audioRef.current.play();
+    } else if (spokenText) {
+      speakBrowserFallback(spokenText);
+    }
+  }
+
   async function handleGenerate() {
     setStatus("generating");
     setNote("");
@@ -79,15 +98,15 @@ export default function App() {
 
       if (result.kind === "browser-fallback") {
         setNote("No AI backend configured yet — playing a browser voice instead. Add server keys for natural AI speech.");
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.onstart = () => setStatus("playing");
-        utter.onend = () => setStatus("idle");
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utter);
+        setAudioUrl(null);
+        setSpokenText(text);
+        speakBrowserFallback(text);
         return;
       }
 
       setNote(`Generated with ${result.usedBackend}.`);
+      setSpokenText(null);
+      setAudioUrl(result.url);
       if (audioRef.current) {
         audioRef.current.src = result.url;
         audioRef.current.onplay = () => setStatus("playing");
@@ -195,15 +214,33 @@ export default function App() {
             </label>
           </div>
 
-          <button
-            className="btn btn--primary"
-            onClick={handleGenerate}
-            disabled={status === "generating" || !text.trim()}
-          >
-            {status === "generating" ? "Cutting the take…" : "Generate speech"}
-          </button>
+          <div className="actions">
+            <button
+              className="btn btn--primary"
+              onClick={handleGenerate}
+              disabled={status === "generating" || !text.trim()}
+            >
+              {status === "generating" ? "Cutting the take…" : "Generate speech"}
+            </button>
 
-          <audio ref={audioRef} hidden />
+            {(audioUrl || spokenText) && (
+              <button
+                className="btn"
+                onClick={handleReplay}
+                disabled={status === "generating"}
+              >
+                Play again
+              </button>
+            )}
+          </div>
+
+          <audio
+            ref={audioRef}
+            src={audioUrl || undefined}
+            controls={!!audioUrl}
+            hidden={!audioUrl}
+            className="player"
+          />
 
           {note && <p className={`note ${status === "error" ? "note--error" : ""}`}>{note}</p>}
         </section>
