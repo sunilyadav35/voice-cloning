@@ -49,3 +49,25 @@ export async function synthesize({ text, backend, voiceId, emotion, wantsCloning
   const blob = await res.blob();
   return { kind: "audio", url: URL.createObjectURL(blob), usedBackend };
 }
+
+/**
+ * Clone a video avatar from a reference clip and (optionally) drive it with
+ * a script. Returns { url, stub } — `stub: true` means no video-generation
+ * engine is configured yet and the source clip was handed back unchanged.
+ */
+export async function generateVideo({ file, name, script }) {
+  const form = new FormData();
+  form.append("sample", file);
+  form.append("name", name);
+  if (script) form.append("script", script);
+
+  const res = await fetch(`${BASE}/video-clone`, { method: "POST", body: form });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || "Video generation failed");
+  }
+
+  const stub = res.headers.get("X-Video-Stub") === "true";
+  const blob = await res.blob();
+  return { url: URL.createObjectURL(blob), stub };
+}

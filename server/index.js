@@ -5,9 +5,11 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 const { BackendRouter } = require("./backends/router");
+const { VideoCloningBackend } = require("./backends/videoBackend");
 
 const app = express();
 const router = new BackendRouter();
+const videoBackend = new VideoCloningBackend();
 
 const uploadsDir = path.join(__dirname, "uploads");
 fs.mkdirSync(uploadsDir, { recursive: true });
@@ -71,6 +73,29 @@ app.post("/api/tts", async (req, res) => {
       });
     }
     res.status(500).json({ error: err.message });
+  }
+});
+
+// -- clone a video avatar from an uploaded reference clip
+app.post("/api/video-clone", upload.single("sample"), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: "sample video file is required" });
+    const { name, script } = req.body;
+    if (!name) return res.status(400).json({ error: "name is required" });
+
+    const result = await videoBackend.generateVideo({
+      filePath: req.file.path,
+      mimeType: req.file.mimetype,
+      name,
+      script,
+    });
+    res.set("Content-Type", result.mimeType);
+    res.set("X-Video-Stub", String(Boolean(result.stub)));
+    res.send(result.videoBuffer);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  } finally {
+    if (req.file) fs.unlink(req.file.path, () => {});
   }
 });
 
