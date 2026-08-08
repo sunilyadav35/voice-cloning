@@ -1,4 +1,4 @@
-# Reel — natural AI voice studio (web)
+# Arise — natural AI voice studio (web)
 
 An original web app (own code, not derived from any existing repo) that
 generates natural, human-like speech by routing across three TTS engines

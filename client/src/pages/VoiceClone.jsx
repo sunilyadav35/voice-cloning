@@ -135,7 +135,7 @@ export default function VoiceClone() {
           Speech <span className="hero__accent">—</span> with a grain to it.
         </h1>
         <p className="page-head__sub">
-          One booth, three engines. Reel auto-selects Chatterbox, Kokoro, or Hume for
+          One booth, three engines. Arise auto-selects Chatterbox, Kokoro, or Hume for
           the take — cloned, narrated, or emotional — and re-takes on another engine
           if the first one drops out.
         </p>

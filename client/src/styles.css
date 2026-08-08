@@ -50,11 +50,19 @@ body {
 
 .sidebar__brand { padding: 0 10px; }
 
-.sidebar__title {
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: 26px;
-  margin: 6px 0 0;
+.sidebar__logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: var(--paper);
+  border-radius: 10px;
+}
+
+.sidebar__logo {
+  display: block;
+  height: 26px;
+  width: auto;
 }
 
 .sidebar__nav {
@@ -110,7 +118,8 @@ body {
   }
 
   .sidebar__brand { padding: 0; }
-  .sidebar__title { font-size: 20px; }
+  .sidebar__logo-wrap { margin-top: 6px; padding: 6px 10px; }
+  .sidebar__logo { height: 20px; }
   .sidebar__nav { flex-direction: row; gap: 2px; }
 }
 

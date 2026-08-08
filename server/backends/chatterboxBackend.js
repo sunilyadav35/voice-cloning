@@ -20,7 +20,7 @@ const { TTSBackend } = require("./base");
  *   CHATTERBOX_TURBO true|false
  */
 
-// Emotion labels used across Reel -> Chatterbox's exaggeration/cfg_weight knobs.
+// Emotion labels used across Arise -> Chatterbox's exaggeration/cfg_weight knobs.
 const EMOTION_PRESETS = {
   neutral: { exaggeration: 1.0, cfg_weight: 0.5 },
   warm: { exaggeration: 1.1, cfg_weight: 0.5 },

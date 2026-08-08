@@ -35,7 +35,7 @@ export default function VideoCloning() {
         <span className="eyebrow">video cloning</span>
         <h1 className="page-head__title">A face, a script, a take.</h1>
         <p className="page-head__sub">
-          Upload a reference clip of a face, give it a script, and Reel drives it into a
+          Upload a reference clip of a face, give it a script, and Arise drives it into a
           new take. This is early — no video-generation engine is wired up yet, so
           conversions currently pass the source clip straight through.
         </p>

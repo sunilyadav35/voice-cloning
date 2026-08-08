@@ -6,10 +6,10 @@ export default function Home({ onNavigate }) {
       <header className="hero">
         <span className="eyebrow">voice studio</span>
         <h1>
-          Reel <span className="hero__accent">—</span> speech and video with a grain to it.
+          Arise <span className="hero__accent">—</span> speech and video with a grain to it.
         </h1>
         <p className="hero__sub">
-          Reel is one studio for generating natural, human-like speech and — soon —
+          Arise is one studio for generating natural, human-like speech and — soon —
           cloned video takes. It routes across multiple engines automatically and
           falls back gracefully if one isn't configured, so the app is usable the
           moment you open it.
@@ -24,7 +24,7 @@ export default function Home({ onNavigate }) {
           <p>
             Write a script, pick an engine and delivery style, and generate speech —
             or clone a voice from ~10 seconds of sample audio and speak in it.
-            Reel auto-selects Chatterbox, Kokoro, or Hume for the best fit and
+            Arise auto-selects Chatterbox, Kokoro, or Hume for the best fit and
             re-takes on another engine if the first one drops out.
           </p>
           <button className="btn" onClick={() => onNavigate("voice-clone")}>
@@ -36,7 +36,7 @@ export default function Home({ onNavigate }) {
           <span className="chip">video</span>
           <h2>Video Cloning</h2>
           <p>
-            Upload a reference clip of a face and a script, and Reel drives it into
+            Upload a reference clip of a face and a script, and Arise drives it into
             a new take. This feature is early — the generation engine isn't wired up
             yet, so it currently passes your source clip straight through.
           </p>
@@ -47,7 +47,7 @@ export default function Home({ onNavigate }) {
       </section>
 
       <footer className="foot">
-        <span>Reel is original code for an original app — not derived from any single voice tool.</span>
+        <span>Arise is original code for an original app — not derived from any single voice tool.</span>
       </footer>
     </div>
   );

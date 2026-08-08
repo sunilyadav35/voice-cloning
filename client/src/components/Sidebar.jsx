@@ -1,3 +1,5 @@
+import logo from "../assets/logo.png";
+
 const NAV_ITEMS = [
   { id: "home", label: "Home" },
   { id: "voice-clone", label: "Voice Clone" },
@@ -9,7 +11,9 @@ export default function Sidebar({ active, onSelect }) {
     <nav className="sidebar" aria-label="main navigation">
       <div className="sidebar__brand">
         <span className="eyebrow">voice studio</span>
-        <h1 className="sidebar__title">Reel</h1>
+        <div className="sidebar__logo-wrap">
+          <img src={logo} alt="Arise" className="sidebar__logo" />
+        </div>
       </div>
 
       <ul className="sidebar__nav">
