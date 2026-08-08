@@ -1,0 +1,12 @@
+{
+  "name": "reel-voice-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Git hook tooling for the client/server workspaces (see client/ and server/ for the actual apps).",
+  "scripts": {
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}

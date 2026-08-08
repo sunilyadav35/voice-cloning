@@ -1,0 +1,3 @@
+# Placeholder pre-commit hook — add real checks here (lint, tests, etc.)
+# as the project grows. See client/ and server/ for the actual apps.
+echo "pre-commit: no checks configured yet"
