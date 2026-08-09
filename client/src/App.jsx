@@ -5,14 +5,18 @@ import VoiceClone from "./pages/VoiceClone";
 import VideoCloning from "./pages/VideoCloning";
 
 const PAGES = {
-  home: Home,
   "voice-clone": VoiceClone,
   "video-cloning": VideoCloning,
 };
 
 export default function App() {
   const [page, setPage] = useState("home");
-  const Page = PAGES[page] || Home;
+
+  if (page === "home") {
+    return <Home onNavigate={setPage} />;
+  }
+
+  const Page = PAGES[page] || VoiceClone;
 
   return (
     <div className="app-shell">
