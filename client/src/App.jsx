@@ -1,5 +1,4 @@
 import { useState } from "react";
-import Sidebar from "./components/Sidebar";
 import Home from "./pages/Home";
 import VoiceClone from "./pages/VoiceClone";
 import VideoCloning from "./pages/VideoCloning";
@@ -17,13 +16,5 @@ export default function App() {
   }
 
   const Page = PAGES[page] || VoiceClone;
-
-  return (
-    <div className="app-shell">
-      <Sidebar active={page} onSelect={setPage} />
-      <div className="content">
-        <Page onNavigate={setPage} />
-      </div>
-    </div>
-  );
+  return <Page onNavigate={setPage} />;
 }

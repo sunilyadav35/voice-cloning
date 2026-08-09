@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getBackends, getVoices, cloneVoice, synthesize } from "../api";
 import Waveform from "../components/Waveform";
+import TopNav from "../components/TopNav";
 
 const EMOTIONS = ["neutral", "warm", "excited", "calm", "serious", "sympathetic"];
 
@@ -25,7 +26,7 @@ function ChannelStrip({ engine }) {
   );
 }
 
-export default function VoiceClone() {
+export default function VoiceClone({ onNavigate }) {
   const [engines, setEngines] = useState([]);
   const [voices, setVoices] = useState([]);
   const [text, setText] = useState(
@@ -128,7 +129,9 @@ export default function VoiceClone() {
   }
 
   return (
-    <div className="page">
+    <>
+      <TopNav active="voice-clone" onNavigate={onNavigate} />
+      <div className="page">
       <header className="page-head">
         <span className="eyebrow">voice clone</span>
         <h1 className="page-head__title">
@@ -260,6 +263,7 @@ export default function VoiceClone() {
           </form>
         </section>
       </main>
-    </div>
+      </div>
+    </>
   );
 }

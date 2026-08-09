@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { generateVideo } from "../api";
+import TopNav from "../components/TopNav";
 
-export default function VideoCloning() {
+export default function VideoCloning({ onNavigate }) {
   const [name, setName] = useState("");
   const [script, setScript] = useState("");
   const [videoFile, setVideoFile] = useState(null);
@@ -30,7 +31,9 @@ export default function VideoCloning() {
   }
 
   return (
-    <div className="page">
+    <>
+      <TopNav active="video-cloning" onNavigate={onNavigate} />
+      <div className="page">
       <header className="page-head">
         <span className="eyebrow">video cloning</span>
         <h1 className="page-head__title">A face, a script, a take.</h1>
@@ -79,6 +82,7 @@ export default function VideoCloning() {
           {note && <p className="note">{note}</p>}
         </section>
       </main>
-    </div>
+      </div>
+    </>
   );
 }
