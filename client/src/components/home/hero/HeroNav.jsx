@@ -4,6 +4,7 @@ const NAV_ITEMS = [
   { label: "Technology", action: "scroll", target: 1 },
   { label: "Voice Clone", action: "navigate", target: "voice-clone" },
   { label: "Video Cloning", action: "navigate", target: "video-cloning" },
+  { label: "Video Dubbing", action: "navigate", target: "video-dubbing" },
   { label: "About", action: "scroll", target: 5 },
 ];
 

@@ -4,6 +4,7 @@ const NAV_ITEMS = [
   { id: "home", label: "Home" },
   { id: "voice-clone", label: "Voice Clone" },
   { id: "video-cloning", label: "Video Cloning" },
+  { id: "video-dubbing", label: "Video Dubbing" },
 ];
 
 export default function TopNav({ active, onNavigate }) {

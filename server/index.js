@@ -6,6 +6,18 @@ const path = require("path");
 const fs = require("fs");
 const { BackendRouter } = require("./backends/router");
 const { VideoCloningBackend } = require("./backends/videoBackend");
+const { createDubbingRouter } = require("./dubbing/routes");
+
+// A bug in any one request handler shouldn't be able to take the whole
+// server down mid-request for every other connection — log it and keep
+// running instead of letting Node's default "crash the process" behavior
+// abort every in-flight request with ERR_CONNECTION_ABORTED.
+process.on("unhandledRejection", (err) => {
+  console.error("Unhandled rejection:", err);
+});
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught exception:", err);
+});
 
 const app = express();
 const router = new BackendRouter();
@@ -98,6 +110,10 @@ app.post("/api/video-clone", upload.single("sample"), async (req, res) => {
     if (req.file) fs.unlink(req.file.path, () => {});
   }
 });
+
+// -- AI Video Dubbing Studio: upload/analyze/transcribe/translate/render,
+//    reusing `router` (BackendRouter) for voice generation & cloning.
+app.use("/api/video-dubbing", createDubbingRouter(router));
 
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => {

@@ -71,3 +71,82 @@ export async function generateVideo({ file, name, script }) {
   const blob = await res.blob();
   return { url: URL.createObjectURL(blob), stub };
 }
+
+// ---------- AI Video Dubbing Studio ----------
+
+const DUB_BASE = `${BASE}/video-dubbing`;
+
+export async function getDubbingLanguages() {
+  const res = await fetch(`${DUB_BASE}/languages`);
+  if (!res.ok) throw new Error("Could not load languages");
+  return res.json();
+}
+
+export async function createDubbingJob({ file, sourceLanguage, targetLanguage, voiceMode, backend, voiceId }) {
+  const form = new FormData();
+  form.append("video", file);
+  form.append("sourceLanguage", sourceLanguage);
+  form.append("targetLanguage", targetLanguage);
+  form.append("voiceMode", voiceMode);
+  if (backend) form.append("backend", backend);
+  if (voiceId) form.append("voiceId", voiceId);
+
+  const res = await fetch(`${DUB_BASE}/jobs`, { method: "POST", body: form });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not start the dubbing job");
+  return data;
+}
+
+export async function getDubbingJob(jobId) {
+  const res = await fetch(`${DUB_BASE}/jobs/${jobId}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not load job status");
+  return data;
+}
+
+export async function updateDubbingSegment(jobId, segmentId, patch) {
+  const res = await fetch(`${DUB_BASE}/jobs/${jobId}/segments/${segmentId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not save segment edit");
+  return data;
+}
+
+export async function regenerateDubbingSegment(jobId, segmentId) {
+  const res = await fetch(`${DUB_BASE}/jobs/${jobId}/segments/${segmentId}/regenerate`, { method: "POST" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not regenerate segment");
+  return data;
+}
+
+export async function renderDubbingJob(jobId) {
+  const res = await fetch(`${DUB_BASE}/jobs/${jobId}/render`, { method: "POST" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not start rendering");
+  return data;
+}
+
+export async function cancelDubbingJob(jobId) {
+  const res = await fetch(`${DUB_BASE}/jobs/${jobId}/cancel`, { method: "POST" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not cancel job");
+  return data;
+}
+
+export async function retryDubbingJob(jobId) {
+  const res = await fetch(`${DUB_BASE}/jobs/${jobId}/retry`, { method: "POST" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not retry job");
+  return data;
+}
+
+export function getDubbingPreviewUrl(jobId) {
+  return `${DUB_BASE}/jobs/${jobId}/preview`;
+}
+
+export function getDubbingDownloadUrl(jobId) {
+  return `${DUB_BASE}/jobs/${jobId}/download`;
+}

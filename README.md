@@ -24,15 +24,24 @@ browser's built-in speech synthesis, clearly labeled as a placeholder.
 voicestudio/
   server/            Express API + pluggable backend adapters
     backends/
-      base.js         shared adapter interface
+      base.js         shared TTS adapter interface
       chatterboxBackend.js
       kokoroBackend.js
       humeBackend.js
-      router.js        selection + fallback logic
+      videoBackend.js  video cloning (placeholder, see below)
+      router.js        TTS selection + fallback logic
+    dubbing/           AI Video Dubbing Studio (see below)
+      providers/       STT + translation provider interfaces & adapters
+      ffmpeg.js         media analysis / extraction / alignment / mux
+      jobStore.js       in-memory job tracking
+      pipeline.js       stage orchestration
+      routes.js         /api/video-dubbing/*
     index.js           HTTP endpoints
   client/            React (Vite) frontend
     src/
-      App.jsx          UI: console, take (generator), cloning
+      App.jsx          page switch (no router lib)
+      pages/           Home (cinematic), VoiceClone, VideoCloning, VideoDubbing
+      components/      TopNav, dubbing/ (upload, editor, progress, result), home/ (3D hero)
       api.js           thin fetch wrapper
       styles.css        design system
 ```
@@ -84,3 +93,40 @@ extends `TTSBackend` from `base.js`, then register it in
 `router.js`'s constructor. Nothing else needs to change — the API and
 UI both read engine metadata (label, strengths, capabilities) dynamically
 from `/api/backends`.
+
+## AI Video Dubbing Studio
+
+Upload a video, transcribe and translate its speech, generate a dubbed
+voice track (reusing the TTS engines above), and render a final video with
+timing aligned to the original speech — the "Video Dubbing" page.
+
+This is a **Phase 1 MVP**, not the full platform a production dubbing SaaS
+would eventually need: single video → single target language per job, one
+voice for the whole video (no multi-speaker diarization or per-speaker
+voice mapping yet), no database/auth/job queue (jobs live in an in-memory
+`Map` in `server/dubbing/jobStore.js` and are lost on server restart — this
+matches the rest of the app, which also has no DB or auth), and the
+original audio track is fully replaced rather than preserving background
+music/SFX (that would need an additional voice-separation stage — see
+`server/dubbing/pipeline.js`'s comments on where an `AudioSeparationProvider`
+or `LipSyncProvider` would slot in later).
+
+**Setup** — two more engines to bring, in `server/.env`:
+
+- **Transcription**: set `WHISPER_URL` to a self-hosted Whisper-compatible
+  server exposing the OpenAI-style `POST /v1/audio/transcriptions` route
+  (e.g. whisper.cpp's server example, faster-whisper-server).
+- **Translation**: set `DEEPL_API_KEY` (free tier works; the app defaults
+  to `api-free.deepl.com`). Note DeepL doesn't support every language —
+  see `server/dubbing/languages.js` for the supported list.
+
+Without either configured, uploading a video still runs media analysis and
+audio extraction, then fails with a clear, non-retryable error explaining
+which env var to set — it doesn't silently pretend to work.
+
+The pipeline pauses after translation (`awaiting_review`) so the transcript
+and translation can be corrected in the UI before spending time on voice
+generation; hitting "Generate Dub" resumes it through voice generation,
+timing alignment (ffmpeg `atempo`, clamped to avoid robotic-sounding
+speech), audio mixing, and final render. A single bad line can be fixed
+and regenerated after the fact without re-rendering the whole video.
