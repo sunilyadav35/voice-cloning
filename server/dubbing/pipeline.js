@@ -41,6 +41,21 @@ function fail(job, stage, message, retryable = true) {
   });
 }
 
+/**
+ * BackendRouter.synthesize() attaches `attempts` (per-engine failure
+ * reasons) to the error it throws when every engine fails — without this,
+ * the pipeline only ever surfaces the generic "No backend could
+ * synthesize this request." and the real cause (e.g. which engine threw
+ * what) is silently dropped.
+ */
+function describeError(err) {
+  if (err.attempts && err.attempts.length) {
+    const details = err.attempts.map((a) => `${a.id}: ${a.error}`).join("; ");
+    return `${err.message} (${details})`;
+  }
+  return err.message;
+}
+
 async function runInitialPipeline(job, backendRouter) {
   try {
     setStage(job, "media_analysis", 5);
@@ -110,7 +125,12 @@ async function runInitialPipeline(job, backendRouter) {
         const sampleEnd = Math.max(longest.end, sampleStart + 3);
         const samplePath = path.join(job.workDir, "speaker-sample.wav");
         await ffmpeg.extractClip(audioPath, sampleStart, sampleEnd, samplePath);
-        const cloned = await backendRouter.cloneVoice({ filePath: samplePath, name: `Dub ${job.id.slice(0, 8)}` });
+        // Lowercase-leading name matters: chatterboxBackend.js tells cloned
+        // voices apart from its predefined bank by checking whether the
+        // voice id starts with an uppercase letter (predefined voices ship
+        // as "Emily.wav" etc.) — a capitalized name here would get the
+        // clone misrouted to a predefined-voice lookup and 404.
+        const cloned = await backendRouter.cloneVoice({ filePath: samplePath, name: `dub-${job.id.slice(0, 8)}` });
         updateJob(job.id, { clonedVoice: cloned });
       } catch (err) {
         // Voice preservation is best-effort: fall back to the user's chosen
@@ -121,7 +141,7 @@ async function runInitialPipeline(job, backendRouter) {
 
     setStage(job, "awaiting_review", 70);
   } catch (err) {
-    fail(job, job.currentStage || "unknown", err.message);
+    fail(job, job.currentStage || "unknown", describeError(err));
   }
 }
 
@@ -178,7 +198,7 @@ async function runRenderPipeline(job, backendRouter) {
 
     updateJob(job.id, { status: STATUS.COMPLETED, currentStage: "completed", progress: 100 });
   } catch (err) {
-    fail(job, job.currentStage || "unknown", err.message);
+    fail(job, job.currentStage || "unknown", describeError(err));
   }
 }
 
@@ -229,4 +249,4 @@ async function regenerateSegment(job, backendRouter, segmentId) {
   return seg;
 }
 
-module.exports = { runInitialPipeline, runRenderPipeline, regenerateSegment, stt, translator };
+module.exports = { runInitialPipeline, runRenderPipeline, regenerateSegment, describeError, stt, translator };

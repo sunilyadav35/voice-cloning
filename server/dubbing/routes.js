@@ -3,7 +3,7 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 const { STATUS, createJob, getJob, updateJob, updateSegment, listJobs, toPublicJob } = require("./jobStore");
-const { runInitialPipeline, runRenderPipeline, regenerateSegment } = require("./pipeline");
+const { runInitialPipeline, runRenderPipeline, regenerateSegment, describeError } = require("./pipeline");
 const { LANGUAGES } = require("./languages");
 
 const ALLOWED_EXTENSIONS = new Set([".mp4", ".mov", ".webm", ".mkv", ".avi"]);
@@ -23,7 +23,14 @@ function createDubbingRouter(backendRouter) {
 
   const upload = multer({
     storage: multer.diskStorage({
-      destination: (_req, _file, cb) => cb(null, dubbingUploadsDir),
+      // Re-create the directory on every upload, not just once at server
+      // startup — if it's ever cleared out from under a running process
+      // (manual cleanup, an external tool, etc.), uploads shouldn't start
+      // failing with ENOENT until the next restart.
+      destination: (_req, _file, cb) => {
+        fs.mkdirSync(dubbingUploadsDir, { recursive: true });
+        cb(null, dubbingUploadsDir);
+      },
       filename: (_req, file, cb) => cb(null, `incoming-${Date.now()}${path.extname(file.originalname)}`),
     }),
     limits: { fileSize: 2 * 1024 * 1024 * 1024 }, // 2GB
@@ -105,7 +112,7 @@ function createDubbingRouter(backendRouter) {
       res.status(202).json(toPublicJob(job));
 
       runInitialPipeline(job, backendRouter).catch((err) => {
-        updateJob(job.id, { status: STATUS.FAILED, error: { stage: "unknown", code: "PIPELINE_ERROR", message: err.message, retryable: true } });
+        updateJob(job.id, { status: STATUS.FAILED, error: { stage: "unknown", code: "PIPELINE_ERROR", message: describeError(err), retryable: true } });
       });
     } catch (err) {
       if (req.file) fs.unlink(req.file.path, () => {});
@@ -168,7 +175,7 @@ function createDubbingRouter(backendRouter) {
     regenerateSegment(job, backendRouter, req.params.segmentId).catch((err) => {
       updateJob(job.id, {
         status: STATUS.FAILED,
-        error: { stage: "voice_generation", code: "SEGMENT_REGENERATE_ERROR", message: err.message, retryable: true },
+        error: { stage: "voice_generation", code: "SEGMENT_REGENERATE_ERROR", message: describeError(err), retryable: true },
       });
     });
   });
@@ -189,7 +196,7 @@ function createDubbingRouter(backendRouter) {
     res.status(202).json(toPublicJob(job));
 
     runRenderPipeline(job, backendRouter).catch((err) => {
-      updateJob(job.id, { status: STATUS.FAILED, error: { stage: "unknown", code: "PIPELINE_ERROR", message: err.message, retryable: true } });
+      updateJob(job.id, { status: STATUS.FAILED, error: { stage: "unknown", code: "PIPELINE_ERROR", message: describeError(err), retryable: true } });
     });
   });
 
@@ -218,7 +225,7 @@ function createDubbingRouter(backendRouter) {
 
     const run = retryInitial ? runInitialPipeline(job, backendRouter) : runRenderPipeline(job, backendRouter);
     run.catch((err) => {
-      updateJob(job.id, { status: STATUS.FAILED, error: { stage: "unknown", code: "PIPELINE_ERROR", message: err.message, retryable: true } });
+      updateJob(job.id, { status: STATUS.FAILED, error: { stage: "unknown", code: "PIPELINE_ERROR", message: describeError(err), retryable: true } });
     });
   });
 

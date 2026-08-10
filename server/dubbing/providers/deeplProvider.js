@@ -16,7 +16,11 @@ class DeepLTranslator extends TranslationProvider {
   constructor({ apiKey, apiUrl } = {}) {
     super();
     this.apiKey = apiKey || process.env.DEEPL_API_KEY || "";
-    this.apiUrl = apiUrl || process.env.DEEPL_API_URL || "https://api-free.deepl.com/v2/translate";
+    const rawUrl = apiUrl || process.env.DEEPL_API_URL || "https://api-free.deepl.com/v2/translate";
+    // Tolerate a bare host (https://api-free.deepl.com) as well as the full
+    // endpoint — easy to configure either way without a silent 404/wrong-path.
+    const trimmed = rawUrl.replace(/\/+$/, "");
+    this.apiUrl = /\/v2\/translate$/.test(trimmed) ? trimmed : `${trimmed}/v2/translate`;
   }
 
   async isAvailable() {
