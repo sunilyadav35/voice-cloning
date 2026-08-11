@@ -50,7 +50,7 @@ class TTSBackend {
 
   /**
    * Synthesize speech.
-   * params: { text, voiceId, emotion? }
+   * params: { text, voiceId, emotion?, language? }
    * Returns: { audioBuffer: Buffer, mimeType: string }
    */
   async synthesize(_params) {

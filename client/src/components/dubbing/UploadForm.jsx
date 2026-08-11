@@ -4,16 +4,33 @@ function formatSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// Accent labels for the language tags actual voices carry (see
+// kokoroBackend.js's VOICES list — the only backend that ships more than
+// one English accent today). Deliberately not a hardcoded wishlist of
+// accents nothing can produce: this maps only real `language` values, so
+// a new accent shows up here automatically once some backend's voice list
+// actually offers it, and disappears if it doesn't.
+const ACCENT_LABELS = {
+  "en-US": "American English",
+  "en-GB": "British English",
+};
+
 export default function UploadForm({ languages, voices, onSubmit, submitting, note }) {
   const [file, setFile] = useState(null);
   const [dragOver, setDragOver] = useState(false);
   const [sourceLanguage, setSourceLanguage] = useState("auto");
   const [targetLanguage, setTargetLanguage] = useState("");
   const [voiceMode, setVoiceMode] = useState("preserve");
+  const [accent, setAccent] = useState("any");
   const [voiceId, setVoiceId] = useState("");
   const inputRef = useRef(null);
 
   const target = targetLanguage || languages[0]?.code || "";
+
+  const availableAccents = [...new Set(voices.map((v) => v.language))]
+    .filter((lang) => ACCENT_LABELS[lang])
+    .sort();
+  const accentFilteredVoices = accent === "any" ? voices : voices.filter((v) => v.language === accent);
 
   function handleFiles(fileList) {
     const f = fileList?.[0];
@@ -117,12 +134,35 @@ export default function UploadForm({ languages, voices, onSubmit, submitting, no
         </div>
       </div>
 
+      {voiceMode === "voice" && availableAccents.length > 0 && (
+        <label className="field">
+          <span>Accent</span>
+          <select
+            value={accent}
+            onChange={(e) => {
+              const next = e.target.value;
+              setAccent(next);
+              const stillValid =
+                next === "any" || voices.find((v) => v.id === voiceId)?.language === next;
+              if (!stillValid) setVoiceId("");
+            }}
+          >
+            <option value="any">Any accent</option>
+            {availableAccents.map((lang) => (
+              <option key={lang} value={lang}>
+                {ACCENT_LABELS[lang]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
       {voiceMode === "voice" && (
         <label className="field">
           <span>Voice</span>
           <select value={voiceId} onChange={(e) => setVoiceId(e.target.value)}>
             <option value="">Select a voice…</option>
-            {voices.map((v) => (
+            {accentFilteredVoices.map((v) => (
               <option key={`${v.backend}-${v.id}`} value={v.id}>
                 {v.name} · {v.backendLabel}
               </option>

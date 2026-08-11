@@ -1,6 +1,7 @@
 const { ChatterboxBackend } = require("./chatterboxBackend");
 const { KokoroBackend } = require("./kokoroBackend");
 const { HumeBackend } = require("./humeBackend");
+const { Qwen3Backend } = require("./qwen3Backend");
 
 /**
  * router.js
@@ -23,6 +24,7 @@ class BackendRouter {
       chatterbox: new ChatterboxBackend(),
       kokoro: new KokoroBackend(),
       hume: new HumeBackend(),
+      qwen3: new Qwen3Backend(),
     };
   }
 
@@ -56,7 +58,7 @@ class BackendRouter {
       // Explicit choice: try it, then fall back to auto order.
       return [backend, ...this._priorityFor({ emotion, wantsCloning }).filter((id) => id !== backend)];
     }
-    if (emotion) return ["hume", "chatterbox", "kokoro"];
+    if (emotion) return ["qwen3", "hume", "chatterbox", "kokoro"];
     if (wantsCloning) return ["chatterbox", "hume", "kokoro"];
     return ["kokoro", "chatterbox", "hume"];
   }
@@ -65,7 +67,7 @@ class BackendRouter {
    * Synthesize speech, trying backends in priority order until one
    * succeeds. Returns { audioBuffer, mimeType, usedBackend }.
    */
-  async synthesize({ text, backend, voiceId, emotion, wantsCloning }) {
+  async synthesize({ text, backend, voiceId, emotion, wantsCloning, language }) {
     if (!text || !text.trim()) throw new Error("text is required");
 
     const order = this._priorityFor({ backend, emotion, wantsCloning });
@@ -79,7 +81,7 @@ class BackendRouter {
           attempts.push({ id, error: "not configured / unreachable" });
           continue;
         }
-        const result = await engine.synthesize({ text, voiceId, emotion });
+        const result = await engine.synthesize({ text, voiceId, emotion, language });
         return { ...result, usedBackend: id, attempts };
       } catch (err) {
         attempts.push({ id, error: err.message });

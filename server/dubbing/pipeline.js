@@ -56,6 +56,25 @@ function describeError(err) {
   return err.message;
 }
 
+/**
+ * Text-only best-effort emotion tag for a translated segment, matching the
+ * preset keys chatterboxBackend.js's EMOTION_PRESETS understands (neutral,
+ * warm, excited, calm, serious, sympathetic). There's no acoustic
+ * emotion-recognition stage in this pipeline — this reads punctuation and
+ * a small keyword set in the *translated* text, since that's what actually
+ * gets synthesized. It's a coarse stand-in, not a substitute for real
+ * speech-emotion detection.
+ */
+function classifyEmotion(text) {
+  if (!text || !text.trim()) return "neutral";
+  const t = text.trim();
+  if (/!/.test(t)) return "excited";
+  if (/\b(fraud|scam|fake|lie|lying|false|warning|urgent|danger|outrage|outrageous)\b/i.test(t)) return "serious";
+  if (/\b(sorry|unfortunately|sadly|tragic|tragedy|grief|condolence)\b/i.test(t)) return "sympathetic";
+  if (/\?/.test(t)) return "serious";
+  return "neutral";
+}
+
 async function runInitialPipeline(job, backendRouter) {
   try {
     setStage(job, "media_analysis", 5);
@@ -157,7 +176,13 @@ async function runRenderPipeline(job, backendRouter) {
       const seg = job.segments[i];
       if (!seg.translation || !seg.translation.trim()) continue;
 
-      const result = await backendRouter.synthesize({ text: seg.translation, backend: backendId, voiceId });
+      const result = await backendRouter.synthesize({
+        text: seg.translation,
+        backend: backendId,
+        voiceId,
+        emotion: classifyEmotion(seg.translation),
+        language: job.input.targetLanguage,
+      });
       const rawPath = path.join(job.workDir, `seg-${i}-raw.wav`);
       fs.writeFileSync(rawPath, result.audioBuffer);
 
@@ -181,7 +206,6 @@ async function runRenderPipeline(job, backendRouter) {
     await ffmpeg.buildDubbedTrack(
       job.segments.filter((s) => s.audioPath),
       job.media.duration,
-      job.workDir,
       dubbedAudioPath
     );
     if (job.cancelRequested) return updateJob(job.id, { status: STATUS.CANCELLED });
@@ -216,7 +240,13 @@ async function regenerateSegment(job, backendRouter, segmentId) {
   const voiceId = job.clonedVoice?.id || job.input.voiceId;
   const backendId = job.clonedVoice ? job.clonedVoice.backend : job.input.backend;
 
-  const result = await backendRouter.synthesize({ text: seg.translation, backend: backendId, voiceId });
+  const result = await backendRouter.synthesize({
+    text: seg.translation,
+    backend: backendId,
+    voiceId,
+    emotion: classifyEmotion(seg.translation),
+    language: job.input.targetLanguage,
+  });
   const rawPath = path.join(job.workDir, `seg-${index}-raw.wav`);
   fs.writeFileSync(rawPath, result.audioBuffer);
 
@@ -237,7 +267,6 @@ async function regenerateSegment(job, backendRouter, segmentId) {
   await ffmpeg.buildDubbedTrack(
     job.segments.filter((s) => s.audioPath),
     job.media.duration,
-    job.workDir,
     dubbedAudioPath
   );
   updateJob(job.id, { dubbedAudioPath });

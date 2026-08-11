@@ -1,6 +1,4 @@
 const { spawn } = require("child_process");
-const fs = require("fs");
-const path = require("path");
 
 /**
  * ffmpeg.js
@@ -140,58 +138,72 @@ async function timeStretch(inputPath, outputPath, factor) {
 
 /**
  * Assemble the full dubbed track: each segment's generated (and
- * time-stretched) clip placed at its original start time, silence filling
- * every gap, for `totalDuration` seconds overall. Built via ffmpeg's concat
- * demuxer over a sequence of [silence, clip, silence, clip, ...] rather
- * than a filter graph — simpler to get right than amix/adelay chaining.
+ * time-stretched) clip placed at its original start time, for
+ * `totalDuration` seconds overall.
+ *
+ * Built as a single filter_complex (adelay + short fade + amix) rather
+ * than ffmpeg's concat demuxer over a [silence, clip, silence, ...] file
+ * sequence. The concat demuxer reopens a fresh WAV container at every
+ * join, and even with every file at the same sample rate/format that
+ * produces an audible click at each boundary — there's no guarantee the
+ * splice lands on a zero-crossing. Decoding every segment into one
+ * continuous filter graph and time-shifting each with adelay removes the
+ * per-file container boundaries entirely, and a short afade in/out per
+ * segment kills the amplitude-discontinuity click at each edge.
  */
-async function buildDubbedTrack(segments, totalDuration, workDir, outPath) {
-  const listPath = path.join(workDir, "concat-list.txt");
-  const parts = [];
-  let cursor = 0;
-
+async function buildDubbedTrack(segments, totalDuration, outPath) {
   const sorted = [...segments].sort((a, b) => a.start - b.start);
 
-  for (const seg of sorted) {
-    const gap = seg.start - cursor;
-    if (gap > 0.02) {
-      const silencePath = path.join(workDir, `silence-${parts.length}.wav`);
-      await run("ffmpeg", [
-        "-y",
-        "-f",
-        "lavfi",
-        "-i",
-        "anullsrc=r=24000:cl=mono",
-        "-t",
-        gap.toFixed(3),
-        silencePath,
-      ]);
-      parts.push(silencePath);
-    }
-    parts.push(seg.audioPath);
-    cursor = Math.max(cursor, seg.end);
+  if (sorted.length === 0) {
+    await run("ffmpeg", ["-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", totalDuration.toFixed(3), outPath]);
+    return outPath;
   }
 
-  const tail = totalDuration - cursor;
-  if (tail > 0.02) {
-    const silencePath = path.join(workDir, `silence-${parts.length}.wav`);
-    await run("ffmpeg", [
-      "-y",
-      "-f",
-      "lavfi",
-      "-i",
-      "anullsrc=r=24000:cl=mono",
-      "-t",
-      tail.toFixed(3),
-      silencePath,
-    ]);
-    parts.push(silencePath);
+  const FADE = 0.008; // 8ms — short enough to be inaudible, long enough to remove onset/offset clicks
+
+  const inputArgs = [];
+  const graphParts = [];
+  const mixLabels = [];
+
+  for (let i = 0; i < sorted.length; i++) {
+    const seg = sorted[i];
+    const dur = await getAudioDuration(seg.audioPath);
+    inputArgs.push("-i", seg.audioPath);
+
+    const delayMs = Math.max(0, Math.round(seg.start * 1000));
+    const fade = Math.min(FADE, dur / 2);
+    const fadeOutStart = Math.max(0, dur - fade);
+    // Fade first, in the clip's own local timeline (0..dur), then adelay to
+    // shift it into position. Doing it in the other order (adelay first)
+    // means afade's `st` is measured against the *delayed* stream, where
+    // real audio no longer starts at 0 — so the fade-out lands before the
+    // shifted content even begins, and afade's out-fade silences
+    // everything after that point for the rest of the stream, wiping out
+    // the actual speech entirely.
+    graphParts.push(
+      `[${i}:a]afade=t=in:st=0:d=${fade.toFixed(4)},` +
+        `afade=t=out:st=${fadeOutStart.toFixed(4)}:d=${fade.toFixed(4)},adelay=${delayMs}:all=1[a${i}]`
+    );
+    mixLabels.push(`[a${i}]`);
   }
 
-  const listContent = parts.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join("\n");
-  fs.writeFileSync(listPath, listContent);
+  graphParts.push(`${mixLabels.join("")}amix=inputs=${sorted.length}:normalize=0:duration=longest[mixed]`);
+  graphParts.push(`[mixed]apad=whole_dur=${totalDuration.toFixed(3)}[padded]`);
+  graphParts.push(`[padded]atrim=0:${totalDuration.toFixed(3)}[out]`);
 
-  await run("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", listPath, "-ar", "24000", "-ac", "1", outPath]);
+  await run("ffmpeg", [
+    "-y",
+    ...inputArgs,
+    "-filter_complex",
+    graphParts.join(";"),
+    "-map",
+    "[out]",
+    "-ar",
+    "24000",
+    "-ac",
+    "1",
+    outPath,
+  ]);
   return outPath;
 }
 
