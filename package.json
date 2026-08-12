@@ -4,7 +4,8 @@
   "private": true,
   "description": "Git hook tooling for the client/server workspaces (see client/ and server/ for the actual apps).",
   "scripts": {
-    "prepare": "husky"
+    "prepare": "husky",
+    "sidecars": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-sidecars.ps1"
   },
   "devDependencies": {
     "husky": "^9.1.7"
